@@ -1,0 +1,79 @@
+[
+  {
+    "parts": [
+      4,
+      561,
+      600
+    ],
+    "degree": 564,
+    "ground_set": 1165,
+    "reversed_argument": [
+      -1,
+      661
+    ],
+    "determinant_sha256": "30710debdaa016a428c23e8ccdfc48e9fd6c3343892c9cfb9a5e33b3910de612"
+  },
+  {
+    "parts": [
+      3,
+      1,
+      561,
+      600
+    ],
+    "degree": 564,
+    "ground_set": 1165,
+    "reversed_argument": [
+      -1,
+      661
+    ],
+    "determinant_sha256": "80077cbd23cc229c1c62c8c6bb6cf2130e14ac5dde34487cb74e8c00952e4c18"
+  },
+  {
+    "parts": [
+      2,
+      2,
+      561,
+      600
+    ],
+    "degree": 564,
+    "ground_set": 1165,
+    "reversed_argument": [
+      -1,
+      661
+    ],
+    "determinant_sha256": "ce426cf670e3e7242a472ee0b084089a3463ab5277bc15833a1148ac6274a3e2"
+  },
+  {
+    "parts": [
+      2,
+      1,
+      1,
+      561,
+      600
+    ],
+    "degree": 564,
+    "ground_set": 1165,
+    "reversed_argument": [
+      -1,
+      661
+    ],
+    "determinant_sha256": "e93a76000f76e7af52dcd89050a4218d877e4a6ea5344b2b302f7b2ee25cc6c4"
+  },
+  {
+    "parts": [
+      1,
+      1,
+      1,
+      1,
+      561,
+      600
+    ],
+    "degree": 564,
+    "ground_set": 1165,
+    "reversed_argument": [
+      -1,
+      661
+    ],
+    "determinant_sha256": "613638b58889ad7fde214e460c1867629328fec72ee386a60e545e9a158031e6"
+  }
+]

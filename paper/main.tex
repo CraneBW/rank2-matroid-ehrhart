@@ -1,0 +1,486 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=26mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!65!black,citecolor=red!60!black,urlcolor=blue!65!black}
+
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+
+\title{\bfseries Real Zeros On and Off the Diagonal for Rank-Two Matroid Ehrhart $h^*$-Polynomials}
+\author{Research Report with Exact Rational and Lean~4 Verification}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Building on Houshan Fu's recent disproof of Ferroni's real-rootedness conjecture for rank-two matroids and theta graphs (\texttt{arXiv:2609.37439v2}), we settle the real-rootedness of the symmetric diagonal family $\Theta(4,a,a)$ and map the broader real-rootedness boundary for connected rank-two matroids. First, for every integer $a \ge 4$ and every partition $\lambda \vdash 4$, we classify the Ehrhart $h^*$-polynomial $H_{\lambda,a,a+q}(t)$ across all offsets $0 \le q \le 88$: all zeros are simple and negative for $0 \le q \le 28$ (in particular, $\Theta(4,a,a)$ is real-rooted for every $a \ge 4$ via a cutoff-free Jacobi--Gauss--Lobatto norm bound), each offset $29 \le q \le 58$ has a unique exact transition degree $N_q$ beyond which exactly one nonreal conjugate pair appears, real-rootedness \emph{returns universally} for all $59 \le q \le 87$ and every $a \ge 4$ (demonstrating that eventual non-real-rootedness is non-monotone in the offset), and a second loss occurs at $q = 88$ starting at $a = 31814$. Second, we prove that the further symmetric diagonals $\Theta(c,a,a)$ for $c \in \{5,6,7\}$ and all $a \ge c$ have only simple negative zeros. Third, we determine the \emph{exact minimum ground-set size} among all rank-two (and corank-two) matroids with a non-real-rooted Ehrhart $h^*$-polynomial: it is $745$ (420 elements smaller than Fu's $1165$-element example), realized by one parallel class of size $502$ and $243$ singleton classes, while every connected loopless rank-two matroid on $5 \le m \le 744$ elements has only simple negative zeros. Fourth, we uncover a pairwise orthogonality identity for parallel-class correction increments under the shifted Jacobi--Lobatto inner product, yielding explicit quadratic and cubic sufficient bounds ($b \ge d^3$ in general, $4q > (a+3)(2a+13)$ for $(4,a,a+q)$) and proving that every $(4,a,a+q)$ with $4 \le a \le 32$ is real-rooted for \emph{all} $q \ge 0$. All exact algebraic identities, Bernstein--Bessel minorants, rational enclosures, Laguerre witnesses, and the all-partition census through $m = 744$ are verified by dual-path Python/GMP certificates and a standalone Lean~4.36.0 development.
+\end{abstract}
+
+\section{Introduction}
+
+Let $M$ be a matroid on a finite ground set $E$ of size $m = |E|$ with base polytope $P(M) = \operatorname{conv}\{\mathbf{e}_B : B \in \mathcal{B}(M)\} \subseteq \R^E$ of dimension $n = \dim P(M)$. Its Ehrhart $h^*$-polynomial $h_M^*(t) = \sum_{j=0}^d h_j^* t^j$ is defined by $\sum_{q \ge 0} |qP(M) \cap \Z^E| t^q = h_M^*(t)/(1-t)^{n+1}$. Since loops do not alter $h_M^*$ and matroid duality induces an affine lattice isomorphism $\mathbf{x} \mapsto \mathbf{1} - \mathbf{x}$ between $P(M)$ and $P(M^*)$, we have $h_M^*(t) = h_{M^*}^*(t)$ and may restrict attention to loopless rank-two matroids.
+
+A connected loopless rank-two matroid is uniquely determined up to isomorphism by its multiset of parallel-class sizes $(a_1, \dots, a_s)$ with $s \ge 3$ and $\sum_{i=1}^s a_i = m$. For a partition $\lambda$ and positive integers $a, b$, we write $H_{\lambda,a,b}(t)$ for the Ehrhart $h^*$-polynomial of the connected rank-two matroid whose parallel classes are the parts of $\lambda$ together with $a$ and $b$. When $\lambda = (c)$, this matroid is dual to the cycle matroid $M(\Theta(c,a,b))$ of the theta graph $\Theta(c,a,b)$ with path lengths $c,a,b$. Set $q := b - a$.
+
+Ferroni~\cite{Ferroni} conjectured that $h_M^*(t)$ is real-rooted for every matroid $M$. Recently, Houshan Fu~\cite{Fu2026} resolved this conjecture negatively even for cycle matroids of theta graphs: Fu proved that $H_{(c),a,b}(t)$ is real-rooted whenever $1 \le c \le 3$ and $c \le a \le b$, while $H_{(4),561,600}(t)$ (on $m = 1165$ elements) and $H_{(4),a,a+29}(t)$ for all sufficiently large $a$ are not real-rooted. Fu also proved that every rank-two or corank-two matroid nevertheless has an ultra log-concave $h^*$-coefficient sequence of order $d = \deg h_M^*$.
+
+Fu's negative analysis assumes $b \ge a + 2$ and operates at fixed large offsets ($q = 39$ and $q = 29$), leaving open the symmetric diagonal family $(4,a,a)$ ($q=0$), the exact behavior across intermediate and large offsets $q$, higher symmetric diagonals $(c,a,a)$ ($c \ge 4$), and the true minimum size of a rank-two counterexample. In this paper we settle these questions through four main theorems. Throughout, ``simple negative zeros'' means distinct strictly negative real roots exhausting the degree of the polynomial.
+
+\begin{theorem}[The four-element strip]\label{thm:strip}
+Let $a \ge 4$ and let $\lambda$ be any of the five partitions of $4$, namely $(4)$, $(3,1)$, $(2,2)$, $(2,1,1)$, or $(1,1,1,1)$. Write $q = b - a$ and, for $q \ge 2$, $n = a + 3 = \deg H_{\lambda,a,a+q}$.
+\begin{enumerate}
+\item For $0 \le q \le 28$, all zeros of $H_{\lambda,a,a+q}(t)$ are simple and negative for every $a \ge 4$. In particular, for every $a \ge 4$, $H_{(4),a,a}(t) = h^*_{M(\Theta(4,a,a))}(t)$ has exactly $a + 2$ simple negative zeros.
+\item For $q = 29$, all zeros are simple and negative for $4 \le a \le 4884$ ($n \le 4887$), whereas for every $a \ge 4885$ ($n \ge 4888$) there is exactly one nonreal conjugate pair and all remaining $n - 2$ zeros are simple and negative.
+\item For each $30 \le q \le 58$, let $N_q$ be the integer listed in Table~\ref{tab:transitions}. All zeros are simple and negative for $n < N_q$, whereas for every $n \ge N_q$ there is exactly one nonreal conjugate pair and all remaining $n - 2$ zeros are simple and negative.
+\item For $59 \le q \le 87$, all zeros of $H_{\lambda,a,a+q}(t)$ are simple and negative for every $a \ge 4$.
+\item For $q = 88$, all zeros are simple and negative for $4 \le a \le 31813$ ($n \le 31816$), whereas for every $a \ge 31814$ ($n \ge 31817$) there is exactly one nonreal conjugate pair and all remaining $n - 2$ zeros are simple and negative.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Exact first nonreal degree $N_q = a + 3$ for offsets $29 \le q \le 58$ in Theorem~\ref{thm:strip}, valid simultaneously for all five partitions $\lambda \vdash 4$.}
+\label{tab:transitions}
+\begin{tabular}{@{}cl@{}}
+\toprule
+Offsets $q$ & Exact transition degrees $N_q$ (in increasing order of $q$) \\
+\midrule
+$29\text{--}38$ & $4888,\; 1762,\; 1154,\; 901,\; 765,\; 684,\; 633,\; 600,\; 579,\; 568$ \\
+$39\text{--}48$ & $564,\; 565,\; 572,\; 584,\; 602,\; 624,\; 653,\; 689,\; 733,\; 787$ \\
+$49\text{--}58$ & $854,\; 940,\; 1049,\; 1194,\; 1392,\; 1680,\; 2134,\; 2952,\; 4853,\; 14184$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Theorem~\ref{thm:strip} reveals two striking features: first, $q = 29$ is indeed the exact smallest offset permitting failure; second, eventual non-real-rootedness is \emph{not monotone} in the offset $q$, as the complex pair returns to the negative real axis throughout the entire window $59 \le q \le 87$ before a second loss begins at $q = 88$.
+
+\begin{corollary}\label{cor:strip-min}
+Among all five refinements $\lambda \vdash 4$ with $0 \le q \le 88$, the minimum ground-set size $m = 2n + q - 2$ of a non-real-rooted example is $1165$, attained uniquely at $(q, n) = (39, 564)$ (i.e.\ $a = 561$, $b = 600$). In particular, Fu's example $\Theta(4,561,600)$ is the exact first failure on offset $39$.
+\end{corollary}
+
+\begin{theorem}[Further symmetric diagonals]\label{thm:diagonals}
+For $c \in \{5, 6, 7\}$ and every integer $a \ge c$, the polynomial $H_{(c),a,a}(t) = h^*_{M(\Theta(c,a,a))}(t)$ has degree $a + \lfloor c/2 \rfloor$ and only simple negative zeros.
+\end{theorem}
+
+\begin{theorem}[Exact minimum ground-set size in rank two]\label{thm:minimum}
+The smallest ground-set size of a rank-two (or corank-two) matroid whose Ehrhart $h^*$-polynomial is not real-rooted is $745$. A minimizing connected matroid has one parallel class of size $502$ and $243$ singleton classes; its $h^*$-polynomial has degree $242$ and satisfies
+\[
+ H'\!\left(-\frac{1}{282}\right)^2 - H\!\left(-\frac{1}{282}\right)H''\!\left(-\frac{1}{282}\right) < -2459 < 0.
+\]
+Conversely, every connected loopless rank-two matroid on $5 \le m \le 744$ elements has only simple negative zeros, and every rank-two matroid on $m \le 744$ elements (including looped and disconnected matroids, and $U_{2,4}$ whose $h^*$-polynomial is $(1+t)^2$) is real-rooted.
+\end{theorem}
+
+Note that Theorem~\ref{thm:minimum} minimizes ground-set size $m$ across all parallel-class partitions and makes no claim regarding minimum polynomial degree or minimum ground-set size restricted to three parallel classes outside the strip of Theorem~\ref{thm:strip}.
+
+\begin{theorem}[Orthogonality of class increments and unbounded real-rooted region]\label{thm:unbounded}
+Let $m \ge 4$ and $D_i(t) := p^*_{i,m}(t) - p^*_{i-1,m}(t)$ for $1 \le i < m/2$. Under the inner product
+\[
+ \langle A, B \rangle_m := \int_0^1 A\!\left(-\frac{u}{1-u}\right) B\!\left(-\frac{u}{1-u}\right) (1-u)^{m-1}\,\frac{du}{u},
+\]
+the increments $D_i$ are pairwise orthogonal with exact squared norms
+\begin{equation}\label{eq:orthog}
+ \langle D_i, D_j \rangle_m = \mathbf{1}_{i=j}\,\frac{i}{(m-2i)(m-i)} \qquad (1 \le i,j < m/2).
+\end{equation}
+Consequently, for any connected loopless rank-two matroid whose largest parallel class has size $b$ and whose remaining classes $r_1,\dots,r_s$ ($s \ge 2$) satisfy $\sum_{j=1}^s r_j = d + 1$ with $d \ge 2$:
+\begin{enumerate}
+\item If $b \ge d - 1$ and $\max_j r_j \le d - 1$, letting $c_i = \#\{j : r_j \ge i\}$, the rational condition
+\begin{equation}\label{eq:suff-orthog}
+ \frac{d(b+2)}{4}\sum_{i=1}^{d-1}\frac{i(1-c_i)^2}{(m-2i)(m-i)} < 1
+\end{equation}
+implies that $h_M^*(t)$ has $d$ simple negative zeros.
+\item Universally, $b \ge d^3$ implies that $h_M^*(t)$ has $d$ simple negative zeros.
+\item In the four-element strip $(4,a,a+q)$ ($a \ge 4$), the sharper quadratic bound $4q > (a+3)(2a+13)$ suffices for simple negative zeros; for every refinement $\lambda \vdash 4$, $4q > (a+3)(2a+19)$ suffices simultaneously.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[All offsets at fixed small $a$]\label{cor:small-a}
+For every $4 \le a \le 32$, the theta-graph polynomial $H_{(4),a,a+q}(t)$ has only simple negative zeros for \emph{every} integer $q \ge 0$. For every partition $\lambda \vdash 4$ and every $4 \le a \le 30$, $H_{\lambda,a,a+q}(t)$ has only simple negative zeros for \emph{every} integer $q \ge 0$.
+\end{corollary}
+
+In addition, our finite sign-bracket verification covers all symmetric triples $(c,a,a)$ with $8 \le c \le a \le 60$, all balanced triples $(a,a,a)$ with $4 \le a \le 248$ (and all symmetric triples with $2a + c \le 744$ via Theorem~\ref{thm:minimum}), and certifies that all five refinements of $(4,561,600)$ fail real-rootedness at reversed argument $-1/661$, including the four-class example $(1,3,561,600)$.
+
+\medskip
+\noindent\textbf{Verification architecture.}
+To eliminate floating-point artifacts on polynomials of degrees up to $31817$, every finite bound, Sturm count, Bernstein hull, Laguerre witness, and partition-envelope sweep is executed in exact integer or rational arithmetic. Two independent polynomial constructions (Ferroni--Jochemko--Schr\"oter~\cite{FJS} and Fu's nonnegative weighted expansion~\cite[Proposition~5.1]{Fu2026}) are cross-checked throughout. Core symbolic identities, Bernstein--Bessel minorants, and finite Laguerre/edge witnesses are formally checked in standalone Lean~4.36.0 with zero \texttt{sorry} and zero \texttt{Classical.choice}. All code, machine-readable certificates, and Lean files are released in the companion repository.
+
+\section{Exact Coefficient Representations}
+
+Let $M$ be a connected loopless rank-two matroid with parallel-class sizes $(a_1,\dots,a_s)$ ($s \ge 3$) and $m = \sum_{i=1}^s a_i$. Write $C_r(t) := p^*_{r,m}(t)$ where, by Ferroni--Jochemko--Schr\"oter~\cite[Proposition~5.1]{FJS} (recalled in~\cite[eq.~(2.1)]{Fu2026}),
+\begin{equation}\label{eq:fjs}
+ [t^j]C_r(t) = \sum_{i=j}^r \binom{i}{j}\binom{m-i-1}{j-1} \quad (j \ge 1), \qquad
+ h_M^*(t) = \sum_{j \ge 0}\binom{m}{2j}t^j - \sum_{i=1}^s C_{a_i}(t),
+\end{equation}
+with $C_r(0) = 0$. In particular, for $r = 4$,
+\[
+ C_4(t) = 10t + (10m-45)t^2 + \left[\binom{m-4}{2} + 4\binom{m-5}{2}\right]t^3 + \binom{m-5}{3}t^4.
+\]
+For $H_{\lambda,a,b}(t)$ with $m = a + b + |\lambda|$, put $P(t) := \sum_{r \in \lambda} C_r(t)$ and $S(t) := H_{\lambda,a,b}(t) + P(t)$. Define the binomial-product polynomial $J_{k,l}(t) := \sum_{j \ge 0}\binom{k}{j}\binom{l}{j}t^j$ and the increment $E(k,l) := C_{k-1} - C_{k-2}$ when $k + l = m$, so that $[t^j]E(k,l) = \binom{k-1}{j}\binom{l}{j-1}$ for $j \ge 1$.
+
+Fu's block identity~\cite[eq.~(2.3)]{Fu2026} reads $\sum_j \binom{m}{2j}t^j - C_{k-1} - C_{l-1} = J_{k,l}$ whenever $k + l = m$ and $k,l \ge 1$. Thus
+\[
+ S = J_{k,l} + (C_{k-1} - C_a) + (C_{l-1} - C_b).
+\]
+For $|\lambda| = 4$ this yields two complementary exact representations:
+\begin{itemize}
+\item \emph{Centered representation} ($k = a+2$, $l = b+2$):
+\begin{equation}\label{eq:centered}
+ S = J_{k,l} + E(k,l) + E(l,k).
+\end{equation}
+For $q = 0,1$ this has degree $n = a+2$ and leading coefficients $1$ and $2n+1$, respectively, unaffected by $P$ since $\deg P \le 4 < 6 \le n$.
+\item \emph{Outer representation} ($q \ge 2$, $n = a+3$, $l = n + q - 2 = b + 1$):
+\begin{equation}\label{eq:outer}
+ S = J_{n,l} + E(n,l) + E(n-1,l+1),
+\end{equation}
+with $[t^j]S = \binom{n}{j}\binom{l}{j} + \binom{n-1}{j}\binom{l}{j-1} + \binom{n-2}{j}\binom{l+1}{j-1}$, degree $n = a+3$, and leading coefficient $\ell := \binom{n+q-2}{q-2}$.
+\end{itemize}
+
+For independent dual-path verification, we also use Fu's nonnegative weighted expansion~\cite[Proposition~5.1]{Fu2026}: setting $c_i := \#\{r : a_r \ge i\}$, $w_i := m - i c_i - (m-i)c_{m-i}$ for $2i < m$, and $w_{m/2} := (m/2)(1 - c_{m/2})$ for even $m$, we have $w_i \ge 0$ and
+\begin{equation}\label{eq:weighted}
+ j h_j^* = \sum_{i=1}^{\lfloor m/2 \rfloor} w_i \binom{i-1}{j-1}\binom{m-i-1}{j-1} \qquad (j \ge 1).
+\end{equation}
+By~\cite[Lemma~5.2]{Fu2026}, for $m \ge 4$ the degree is $d = \min\{\lfloor m/2 \rfloor, m - \max_r a_r - 1\}$ and $h_0^*, \dots, h_d^* > 0$.
+
+\section{Values at Jacobi Extrema and Perturbation Bounds}
+
+Fix $n \ge 2$, $e = l - n \ge 0$, and $m = n + l = 2n + e$. Under the M\"obius change of variable $u = -t/(1-t)$ ($t = -u/(1-u)$), the polynomial $J = J_{n,l}$ transforms to the shifted Jacobi polynomial
+\[
+ \phi(u) := (1-u)^n J_{n,l}\!\left(-\frac{u}{1-u}\right) = P_n^{(0,e)}(1-2u).
+\]
+Its $n$ zeros are simple in $(0,1)$, and its $n-1$ interior critical points $0 < u_1 < \dots < u_{n-1} < 1$ satisfy $(-1)^i \phi(u_i) > 0$. Put $g(u) := -(1-u)^n P(-u/(1-u))$ and $\widetilde{H}(u) := (1-u)^n H(-u/(1-u))$.
+
+\begin{lemma}[Contiguous and critical-point multipliers]\label{lem:multipliers}
+For $\theta = t\partial_t$ and $J = J_{k,l}$, the exact polynomial identities
+\begin{equation}\label{eq:contiguous}
+ J_{k-1,l+1} - J = \frac{k-l-1}{k(l+1)}\bigl((1-t)\theta J + k t J\bigr), \qquad
+ E(k,l) = \frac{1}{k}\theta J + J_{k-1,l+1} - J
+\end{equation}
+hold. In shifted coordinates,
+\begin{equation}\label{eq:E-shifted}
+ (1-u)^n E(n,l)\!\left(-\frac{u}{1-u}\right) = u\phi(u) + u\left(\frac{1}{l+1} - \frac{u}{n}\right)\phi'(u).
+\end{equation}
+At every critical point $u_i$ of $\phi$, writing $(1-u_i)^n S(-u_i/(1-u_i)) = F(u_i)\phi(u_i)$, we have:
+\begin{align}
+ F_{\mathrm{cent}}(u) &= 1 + \left(1 + \frac{n}{l}\right)u - \frac{q(q-1)u}{l(n+1)(1-u)}
+   && \text{for~\eqref{eq:centered} with } l = n + q, \label{eq:F-cent}\\
+ F_{\mathrm{out}}(u) &= 1 + \left(2 + \frac{q}{n-1}\right)u - \frac{q(q+1)u}{D'(1-u)}
+   && \text{for~\eqref{eq:outer} with } q = e + 2,\; D' = (n-1)(n+q). \label{eq:F-out}
+\end{align}
+\end{lemma}
+\begin{proof}
+Comparing coefficients of $t^j$ in $(1-t)\theta J + ktJ$ gives
+\[
+ j\binom{k}{j}\binom{l}{j} + (k-j+1)\binom{k}{j-1}\binom{l}{j-1}
+ = j\binom{k}{j}\binom{l+1}{j} = (l+1)\binom{k}{j}\binom{l}{j-1}.
+\]
+Multiplying by $(k-l-1)/(k(l+1))$ produces $\binom{k-1}{j}\binom{l+1}{j} - \binom{k}{j}\binom{l}{j}$ for all $j \ge 0$ (including the terminal index $j = l+1$), establishing the first identity in~\eqref{eq:contiguous}; adding $\theta J/k$ yields $[t^j](\theta J/k + J_{k-1,l+1} - J) = \binom{k-1}{j}\binom{l}{j-1} = [t^j]E(k,l)$.
+
+Under $t = -u/(1-u)$ we have $(1-u)^n \theta J = n u \phi + u(1-u)\phi'$ and $(1-u)^n((1-t)\theta J + n t J) = u\phi'$, giving~\eqref{eq:E-shifted}. Interchanging $n$ and $l$ in~\eqref{eq:contiguous} and evaluating at $\phi'(u_i) = 0$ gives $(1-u)^n E(l,n) = \bigl(\frac{n}{l}u - \frac{q(q-1)u}{l(n+1)(1-u)}\bigr)\phi$, proving~\eqref{eq:F-cent}.
+
+For~\eqref{eq:outer}, set $\psi(u) := (1-u)^{n-1}J_{n-1,l+1}(-u/(1-u))$. By~\eqref{eq:contiguous}, $(1-u)\psi = \phi - \frac{e+1}{n(l+1)}u\phi'$. Differentiating and substituting the Jacobi differential equation $u(1-u)\phi'' = -n(l+1)\phi$ at a critical point $\phi' = 0$ gives $\psi = \phi/(1-u)$ and $\psi' = (e+2)\phi/(1-u)^2$. Applying~\eqref{eq:E-shifted} to $E(n-1,l+1)$ multiplies $\phi$ by
+\[
+ u + \frac{(e+2)u}{1-u}\left(\frac{1}{l+2} - \frac{u}{n-1}\right)
+ = u + \frac{q u}{n-1} - \frac{q(q+1)u}{D'(1-u)},
+\]
+since $q = e+2$ and $l+2 = n+q$. Adding $1$ from $J_{n,l}$ and $u$ from $E(n,l)$ proves~\eqref{eq:F-out}.
+\end{proof}
+
+Next, Fu's Jacobi--Gauss--Lobatto quadrature identity~\cite[eq.~(3.11) and Lemma~3.2]{Fu2026} (derived from~\cite[Theorem~3.27]{STW}) yields, at every interior critical point $u_i$ of $\phi$ whenever $\deg g \le n$ and $g(0)=g(1)=0$:
+\begin{equation}\label{eq:lobatto}
+ \left|\frac{g(u_i)}{\phi(u_i)}\right|^2 \le n(n+e+1) u_i(1-u_i) I(P,m), \qquad
+ |\phi(u_i)|^{-2} \le \frac{n(n+e+1)}{e+1},
+\end{equation}
+where the first inequality applies the quadrature rule to $g(u)^2/[u(1-u)]$ and the second to $f \equiv 1$. Expanding $g(u) = -\sum_{j \ge 1}(-1)^j p_j u^j (1-u)^{n-j}$ ($p_j = [t^j]P$) and using $2n + e = m$, beta integration yields the exact rational function
+\begin{equation}\label{eq:beta-norm}
+ I(P,m) := \int_0^1 \frac{g(u)^2}{u(1-u)}(1-u)^e\,du
+ = \sum_{i,j \ge 1} \frac{(-1)^{i+j} p_i p_j (i+j-1)!}{(m-1)(m-2)\cdots(m-i-j)}.
+\end{equation}
+Since $4n(n+e+1) = m(m+2) - e(e+2) \le m(m+2)$ and $(1+s u)^2 - 4(1+s)u(1-u) = (1 - (s+2)u)^2 \ge 0$, any slope $s \ge 0$ with $F(u_i) \ge 1 + s u_i$ gives
+\begin{equation}\label{eq:slope-criterion}
+ \left|\frac{g(u_i)}{F(u_i)\phi(u_i)}\right|^2 \le \frac{m(m+2)}{16(1+s)} I(P,m).
+\end{equation}
+Thus $m(m+2)I(P,m) < 16(1+s)$ preserves the sign of $\phi(u_i)$ at every critical point where $F(u_i) \ge 1 + s u_i$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:strip}(1) for $q = 0,1$ (cutoff-free)]
+For $q \in \{0,1\}$ and $a \ge 4$, $n = a+2 \ge 6$ and $m = 2a + 4 + q \ge 12$. By~\eqref{eq:F-cent}, $F_{\mathrm{cent}}(u) = 1 + 2u$ for $q=0$ and $F_{\mathrm{cent}}(u) = 1 + (1 + \frac{n}{n+1})u \ge 1 + \frac{13}{7}u$ for $q=1$. Thus $F_{\mathrm{cent}}(u) \ge 1 + \frac{3}{2}u$ holds globally on $(0,1)$, so $16(1+s) = 40$. For $P = C_4$,~\eqref{eq:beta-norm} simplifies to
+\[
+ I(C_4, m) = \frac{10(m^2 - 9m + 15)}{(m-8)(m-6)(m-3)(m-1)}.
+\]
+Writing $m = 12 + x$ ($x \ge 0$), clearing the positive denominator of $40 - m(m+2)I(C_4,m)$ produces
+\[
+ 9360 + 20340x + 6830x^2 + 790x^3 + 30x^4 > 0.
+\]
+For the remaining four partitions $(3,1)$, $(2,2)$, $(2,1,1)$, $(1,1,1,1)$ of $4$, the corresponding ascending coefficient vectors in $x = m - 12$ after clearing the reduced positive denominator are
+\begin{align*}
+ &(967392,653400,169108,21194,1295,31), && (1504,448,28),\\
+ &(19408,6828,780,29), && (1712,424,24),
+\end{align*}
+all strictly positive (certified in \texttt{certificates/algebra.json} and, for $(4)$, in Lean~4). Hence $|g(u_i)| < F_{\mathrm{cent}}(u_i)|\phi(u_i)|$ at every critical point $u_i$. Since $\widetilde{H}(0) = 1$ and $\operatorname{sgn}\widetilde{H}(1) = (-1)^n$ (as $h_n^* > 0$), the $n+1$ nodes $0 < u_1 < \dots < u_{n-1} < 1$ alternate in sign, yielding $n = a+2$ simple zeros of $\widetilde{H}$ in $(0,1)$ and hence $n$ simple negative zeros of $H_{\lambda,a,a+q}(t)$.
+\end{proof}
+
+Two further beta-norm certificates from~\eqref{eq:beta-norm} (verified via positive coefficient expansions in $x = m - 100$ in \texttt{certificates/algebra.json}) will be used below:
+\begin{itemize}
+\item For every partition $\lambda \vdash 4$ and every $m \ge 100$, $m(m+2)I(P,m) < 32$ (covering slope $s = 1$).
+\item For $P = C_c$ with $c \in \{5,6,7\}$ and every $m \ge 100$, $m(m+2)I(C_c,m) < 48$ (covering slope $s = 2$).
+\end{itemize}
+
+On the right half $u \ge 1/2$, we supplement~\eqref{eq:slope-criterion} with a direct exponential bound. When $m \le 3n$, $n \ge c := |\lambda|$, and $\sum_{r \in \lambda} 2^{r+1} \le 2^{c+1}$ (which holds for every partition of $c \ge 2$), the bound $[t^j]C_r \le \binom{r+1}{j+1}m^{j-1}$, together with $|\phi(u_i)|^{-1} \le \sqrt{n(n+1)} \le 2n$ from~\eqref{eq:lobatto} and $u^j(1-u)^{n-j} \le 2^{-(n-c)}$ on $[1/2,1]$, gives
+\begin{equation}\label{eq:half-bound}
+ \left|\frac{g(u_i)}{\phi(u_i)}\right| \le 2n \cdot 2^{-(n-c)} \cdot 2^{c+1} (3n)^{c-1} \qquad (u_i \ge 1/2).
+\end{equation}
+This upper bound is strictly less than $1/2000$ at $(c,n) = (4,50)$ and strictly less than $1/2$ for $c \in \{5,6,7\}$ at $n = 80$, and decreases monotonically thereafter because $(1 + 1/n)^c < 2$.
+
+\section{Singular-Endpoint Bessel Comparison and Offsets \texorpdfstring{$2 \le q \le 28$}{2 <= q <= 28}}
+
+In the outer representation~\eqref{eq:outer} ($q \ge 2$, $n = a+3$, $e = q-2$), set $v := 1 - u$ and $N := n(n+q-1) = D' + q$. The interior critical points of $\phi(u) = (-1)^n P_n^{(q-2,0)}(1-2v)$, ordered by increasing $v$ (i.e.\ decreasing $u$), are the zeros $0 < v_1 < \dots < v_{n-1} < 1$ of $Y(v) := P_{n-1}^{(q-1,1)}(1-2v)$.
+
+\begin{lemma}[Sturm--Picone comparison at $v = 0$]\label{lem:bessel-comp}
+Let $G_q(s) := {}_0F_1(;q;-s) = \sum_{j \ge 0} \frac{(-s)^j}{j!(q)_j}$ with $(q)_j = q(q+1)\cdots(q+j-1)$, and let $0 < b_1 < b_2 < \cdots$ denote its positive zeros (so $b_i = j_{q-1,i}^2/4$ in Bessel notation). Then for each $1 \le i \le n-1$,
+\begin{equation}\label{eq:bessel-comp}
+ \frac{N v_i}{1 - v_i} > b_i.
+\end{equation}
+Consequently, whenever $b_i > B_0 > 0$ and $B := q(q+1)/B_0$, every critical point with $v \ge v_i$ satisfies
+\begin{equation}\label{eq:F-lower}
+ \frac{F_{\mathrm{out}}(u)}{u} \ge 3 - B + \frac{q(n - 1 - B)}{D'}, \qquad
+ x := \frac{n^2 v}{1 - v} > \frac{n B_0}{n + q - 1}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+The Jacobi differential equation for $Y(v) = P_{n-1}^{(q-1,1)}(1-2v)$ is $v(1-v)Y'' + (q - (q+2)v)Y' + D' Y = 0$. Setting $Z(v) := (1-v)Y(v)$ cancels the $vY'$ term identically and yields
+\[
+ v Z'' + q Z' + \frac{N}{1-v} Z = 0, \qquad\text{i.e.}\qquad (v^q Z')' + v^{q-1}\frac{N}{1-v}Z = 0,
+\]
+since $D' + q = N$. Fix $i$ and set $K := N/(1-v_i)$ and $G(v) := G_q(Kv)$, which satisfies $(v^q G')' + v^{q-1} K G = 0$. Normalize $Z(0) = G(0) = 1$. On $(0, v_i)$ we have $K > N/(1-v)$ strictly. The weighted Wronskian $W(v) := v^q(Z'G - ZG')$ satisfies $W(0) = 0$ (as $q \ge 2$ and both functions are regular at $0$) and
+\[
+ W'(v) = v^{q-1}\left(K - \frac{N}{1-v}\right) Z(v) G(v).
+\]
+If $G > 0$ on $(0, v_1)$, integrating $W'$ over $[0, v_1]$ yields $v_1^q Z'(v_1)G(v_1) > 0$, contradicting $Z'(v_1) < 0$ and $G(v_1) \ge 0$; thus $G$ has a zero in $(0, v_1)$. Similarly, if $G$ had no zero in $(v_j, v_{j+1})$ for some $1 \le j < i$, integrating $W'$ over $[v_j, v_{j+1}]$ would contradict the opposite signs of $Z'(v_j)$ and $Z'(v_{j+1})$. Hence $G$ has at least $i$ distinct zeros in $(0, v_i)$, proving $b_i/K < v_i$, i.e.~\eqref{eq:bessel-comp}.
+
+For $v \ge v_i$, monotonicity of $v/(1-v)$ gives $N v/(1-v) > B_0$, hence $1/v = 1 + (1-v)/v < 1 + N/B_0$ and $x = (n^2/N)(Nv/(1-v)) > n B_0/(n+q-1)$. Substituting $1/u \ge 1$, $1/v < 1 + N/B_0$, and $N = D' + q$ into~\eqref{eq:F-out} gives
+\[
+ \frac{F_{\mathrm{out}}(u)}{u} \ge 3 + \frac{q}{n-1} - \frac{q(q+1)}{D'} - \frac{B(D'+q)}{D'}
+ = 3 - B + \frac{q(n - 1 - B)}{D'},
+\]
+completing the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:strip}(1) for $2 \le q \le 28$]
+For each $2 \le q \le 28$, let $z_q := \frac{1000}{2999}q(q+1)$. Since $z_q < 42(41+q)$, the degree-$41$ odd Taylor truncation of $G_q$ is a lower bound on $[0, z_q]$ because the tail alternates and decreases in magnitude. All $42$ Bernstein coefficients of this truncation on $[0, z_q]$ are strictly positive for each $q \in \{2,\dots,28\}$ (certified in exact rational arithmetic in \texttt{certificates/algebra.json} and formally proved in Lean~4 by \texttt{RankTwo.endpointBernstein}). Therefore $b_1 > z_q$, so $B = q(q+1)/z_q = 2999/1000$.
+
+For $n \ge 50$: we have $m = 2n + q - 2 \in [100, 3n]$ and $2q(q+1) \le 1624 < 3822 \le D'$.
+\begin{itemize}
+\item On $u \le 1/2$,~\eqref{eq:F-out} yields $F_{\mathrm{out}}(u) \ge 1 + 2u - \frac{2q(q+1)}{D'}u \ge 1 + u$, so~\eqref{eq:slope-criterion} with $s = 1$ and $m(m+2)I(P,m) < 32$ preserves all critical-point signs.
+\item On $u \ge 1/2$,~\eqref{eq:F-lower} gives $F_{\mathrm{out}}(u)/u \ge 3 - 2999/1000 = 1/1000$, hence $F_{\mathrm{out}}(u) > 1/2000$, which dominates~\eqref{eq:half-bound}.
+\end{itemize}
+Since $\widetilde{H}(0) = 1$ and $\operatorname{sgn}\widetilde{H}(1) = (-1)^n$, all $n$ zeros of $H_{\lambda,a,a+q}$ are simple and negative for $n \ge 50$. For $7 \le n \le 49$, exact integer homogeneous Horner evaluations at explicit rational mesh points $t_j = -(i_j/(N-i_j))^2$ in \texttt{certificates/finite-signs.json} establish $n-1$ alternating signs for every refinement $\lambda \vdash 4$.
+\end{proof}
+
+\section{Sharp Transitions (\texorpdfstring{$29 \le q \le 58$}{29 <= q <= 58}), Return Window (\texorpdfstring{$59 \le q \le 87$}{59 <= q <= 87}), and Second Loss (\texorpdfstring{$q = 88$}{q = 88})}
+
+For $q \ge 2$ and $n = a + 3$, define the signed normalized reversal
+\begin{equation}\label{eq:Q-def}
+ Q(x) := \ell^{-1}\sum_{k=0}^n (-1)^k h_{n-k}^*\left(\frac{x}{n^2}\right)^k
+ = \ell^{-1}\left(-\frac{x}{n^2}\right)^n H_{\lambda,a,a+q}\!\left(-\frac{n^2}{x}\right),
+\end{equation}
+where $\ell = \binom{n+q-2}{q-2}$. Under $x = n^2(1-u)/u$ ($0 < u < 1$), we have $\operatorname{sgn} Q(x) = (-1)^n \operatorname{sgn}\widetilde{H}(u)$. Ordering the $n-1$ critical points of $\phi$ in increasing $x$-order as $0 < x^{(1)} < \dots < x^{(n-1)}$ (corresponding to $u_{n-1} > \dots > u_1$), preserving the Jacobi sign at $x^{(j)}$ gives $\operatorname{sgn} Q(x^{(j)}) = (-1)^j$.
+
+\paragraph{Sign-splicing principle.}
+Suppose the signs of $Q$ are preserved at all nodes $x^{(r+1)} < \dots < x^{(n-1)}$ (skipping only the first $r$ nodes in $x$-order, i.e.\ the last $r$ in $u$-order). Together with $\operatorname{sgn} Q(+\infty) = (-1)^n$, this immediately forces $n - r - 1$ distinct positive zeros of $Q$ in $(x^{(r+1)}, +\infty)$, with $\operatorname{sgn} Q(x^{(r+1)}) = (-1)^{r+1}$ and $Q(0) = 1$:
+\begin{itemize}
+\item If $0 < x_1 < \dots < x_r < x^{(r+1)}$ satisfy $\operatorname{sgn} Q(x_j) = (-1)^j$, then $0, x_1, \dots, x_r, x^{(r+1)}$ supply the remaining $r + 1$ sign changes, so $Q$ has $n$ simple positive zeros (and $H_{\lambda,a,a+q}$ has $n$ simple negative zeros).
+\item If instead $r = 1$ and $Q'(x_1)^2 - Q(x_1)Q''(x_1) < 0$ at some real $x_1$, then by the classical Laguerre inequality~\cite{CsordasEscassut} $Q$ has at least one nonreal conjugate pair; combined with the $n-2$ simple positive zeros in $(x^{(2)}, +\infty)$, $Q$ has \emph{exactly one} nonreal conjugate pair and $n-2$ simple positive zeros. The same holds for $r = 2$ if $Q(x_1) < 0$ at some $x_1 \in (0, x^{(3)})$ (supplying one additional zero in $(0, x_1)$ alongside the $n-3$ zeros in $(x^{(3)}, +\infty)$) and $Q'^2 - QQ'' < 0$ at a second real point $x_2$.
+\end{itemize}
+
+\paragraph{Uniform rational jet enclosures.}
+Put $R := 1/n$. In~\eqref{eq:outer}, divide the three binomial-product contributions to $s_{n-k} = [t^{n-k}]S$ by $\ell n^{2k}$ and denote them by $B_{k,s}(R)$ for $s \in \{0,1,2\}$ (starting at $k = s$). Their initial values at $k = s$ are
+\[
+ B_{0,0} = 1, \qquad
+ B_{1,1} = \frac{1-R}{(q-1)q}, \qquad
+ B_{2,2} = \frac{(1+(q-1)R)(1-R)(1-2R)}{(q-1)q(q+1)(q+2)},
+\]
+and successive terms obey the exact rational recurrence
+\begin{equation}\label{eq:jet-rec}
+ \frac{B_{k+1,s}(R)}{B_{k,s}(R)} = \frac{(1 - kR)(1 - (k + s - \mathbf{1}_{s=2})R)}{(k+1-s)(k+q-1+s)}.
+\end{equation}
+For any truncation $K$ and any $n \ge L > K + 5$, we have $n - k > 4$ for all $0 \le k \le K$, so $h_{n-k}^* = s_{n-k}$ is \emph{independent of the refinement $\lambda \vdash 4$}. Let $T_j(R,x)$ ($j \in \{0,1,2\}$) be the $j$-th $x$-derivative of the degree-$K$ truncation of $Q(x)$. Since $0 \le h_i^* \le s_i$ and every numerator factor $(1-iR)$ lies in $[0,1]$ while $1+(q-1)R \le 1+(q-1)/L$, if the tail ratio condition $x(k+1) \le \frac{1}{2}(k+1-j)(k-1)(k+q-1)$ holds at $k = K + 1$, then the tail error $|Q^{(j)}(x) - T_j(R,x)|$ is bounded uniformly for all $n \ge L$ by
+\begin{equation}\label{eq:tail-bound}
+ e_j(q,x,L,K) := 2\left(1 + \frac{q-1}{L}\right) k^{\underline{j}} x^{k-j} \sum_{s=0}^2 \frac{(q-2)!}{(k-s)!(k+q-2+s)!} \qquad (k = K + 1).
+\end{equation}
+
+\paragraph{Moving rational sample points.}
+By~\eqref{eq:F-lower}, the $i$-th node satisfies $x^{(i)} > b_i / (1 + (q-1)R)$. Evaluating at a moving rational point
+\[
+ x(R) := \frac{A}{B(1 + (q-1)R)}
+\]
+with $A/B < Z \le b_i$ guarantees $x(R) < x^{(i)}$ \emph{simultaneously for every $n$}. Clearing the denominator by $[B(1+(q-1)R)]^{K-j}$ converts $T_j(R, x(R))$ into a univariate polynomial $U_j(R)$ over $\Q$, whose exact range on any rational interval $[l,h] \subseteq [0, 1/L]$ is enclosed via its Bernstein hull, enlarged by the corresponding cleared tail bound~\eqref{eq:tail-bound} evaluated at $x_{\max} = x(l)$ and $L = \lfloor 1/h \rfloor$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:strip}(2)--(5)]
+Every inequality below is certified in exact rational arithmetic (replayed in \texttt{tests/test\_ehrhart.py}):
+\begin{itemize}
+\item \emph{Offset $q = 29$}: For $7 \le n \le 49$, finite rational sign brackets apply. For $50 \le n \le 1000$, degree-$51$ Bernstein minorants certify $G_{29} > 0$ on $[0, 288]$, hence $b_1 > 288$, $B = 145/48$, and~\eqref{eq:F-lower} gives $F_{\mathrm{out}}(u)/u \ge 3 - \frac{145}{48} + \frac{29(1-B/49)}{1029} > 1/1000$, preserving all signs on $u \ge 1/2$ by~\eqref{eq:half-bound}, while $2q(q+1) \le D'$ covers $u \le 1/2$. For $n \ge 1000$, degree-$51/52$ Bernstein certificates show $G_{29} > 0$ on $[0,288]$, $G_{30} > 0$ on $[288,292]$, and $G_{29} < 0$ on $[292,340]$; since $G'_{29} = -G_{30}/29$, at most one zero lies in $[0,340]$, so $b_2 > 340$. Thus all nodes $x^{(2)}, \dots, x^{(n-1)}$ retain their signs and satisfy $x^{(2)} > 340000/1028 > 291$. At $x = 291$, $K = 50$, Bernstein enclosures with~\eqref{eq:tail-bound} certify $Q(291) < -35/10^{15}$ on $R \in [1/4887, 1/1000]$ (giving all $n$ real zeros for $1000 \le n \le 4887$) and $Q'(291)^2 - Q(291)Q''(291) < -28/10^{23}$ on $R \in [0, 1/4888]$ (giving exactly one nonreal conjugate pair for all $n \ge 4888$). Both edge boxes at $n = 4887, 4888$ are also kernel-verified in Lean~4.
+\item \emph{Offsets $30 \le q \le 58$}: Each row $(q, N_q, A, B, q-1, K, C, Z)$ of the transitions certificate (\texttt{transitions.json}, with $B = 1000$, $K = 80$) certifies $G_q > 0$ on $[0, C-2]$, $G_{q+1} > 0$ on $[C-2, C+2]$, and $G_q < 0$ on $[C+2, Z]$ (degrees $91/92$), proving $b_2 > Z$; checks $A/B < Z$ and $q(q+1)/Z < 2999/1000$; and via moving-point Bernstein hulls certifies $Q(x(R)) < 0$ on $R \in [1/(N_q-1), 1/250]$ and $Q'(x(R))^2 - Q(x(R))Q''(x(R)) < 0$ on $R \in [0, 1/N_q]$. For $n \ge 250$, $m \in [528, 3n]$ and $2q(q+1) \le D'$, so all nodes from $x^{(2)}$ onward preserve their signs. For $n < 250$, we have $m = 2n + q - 2 \le 554 \le 744$, covered by Theorem~\ref{thm:minimum}.
+\item \emph{Return window $59 \le q \le 87$}: Each row $(q, A, B, Z, x_1, x_2)$ of the return-window certificate (\texttt{return-windows.json}) certifies (degrees $121/122$) the five alternating Bessel signs $G_q > 0$ on $[0,A-2]$, $G_{q+1} > 0$ on $[A-2,A+2]$, $G_q < 0$ on $[A+2,B-2]$, $G_{q+1} < 0$ on $[B-2,B+2]$, and $G_q > 0$ on $[B+2,Z]$, forcing $b_3 > Z$ with $q(q+1)/Z < 2999/1000$ and $0 < x_1 < x_2 < Z$. Moving-point enclosures with $K = 120$ on $R \in [0, 1/250]$ certify $Q(x_1/(1+(q-1)R)) < 0 < Q(x_2/(1+(q-1)R))$. The $r = 2$ sign splice yields $n$ simple negative zeros for all $n \ge 250$, while $n < 250$ gives $m \le 583 \le 744$ (Theorem~\ref{thm:minimum}).
+\item \emph{Second loss $q = 88$}: Using $(A, B, Z) = (2277, 2605, 2750)$ with Taylor degrees $135/136$ (\texttt{second-transition.json}) proves $b_3 > 2750$ and $88 \cdot 89/2750 < 2999/1000$. With $\beta = 87$, $K = 135$, and moving numerators $x_1 = 2430 < x_2 = 2618058/1000 < 2750$, Bernstein hulls certify $Q(x_1(R)) < 0$ on $[0, 1/250]$, $Q(x_2(R)) > 0$ on $[1/31816, 1/250]$, and $Q'(x_2(R))^2 - Q(x_2(R))Q''(x_2(R)) < 0$ on $[0, 1/31817]$. For $n \ge 250$, this gives $n$ simple negative zeros for $250 \le n \le 31816$ and exactly one nonreal conjugate pair for $n \ge 31817$; for $n < 250$, $m \le 584 \le 744$ (Theorem~\ref{thm:minimum}). \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:strip-min}]
+For $29 \le q \le 58$, direct inspection of $2N_q + q - 2$ across Table~\ref{tab:transitions} shows the unique minimum is $2(564) + 39 - 2 = 1165$ at $(q, N_q) = (39, 564)$, while $q = 88$ starts at $2(31817) + 86 = 63720$.
+\end{proof}
+
+\section{Further Symmetric Diagonals: Proof of Theorem~\ref{thm:diagonals}}
+
+For $c \in \{5,6,7\}$ and $a \ge c$, write $n := a + \lfloor c/2 \rfloor$, $e := c \bmod 2 \in \{0,1\}$, and $m = 2a + c = 2n + e$. By~\cite[Lemma~5.2]{Fu2026}, $\deg H_{(c),a,a} = n$ and $h_n^* > 0$. Applying Fu's block identity with blocks $(n, n+e)$ expresses $S = H_{(c),a,a} + C_c$ as:
+\begin{align*}
+ c = 5:&\quad S = J_{n,n+1} + 2E(n,n+1) + E(n+1,n), \\
+ c = 6:&\quad S = J_{n,n} + 2E(n,n) + 2E(n-1,n+1), \\
+ c = 7:&\quad S = J_{n,n+1} + 2E(n,n+1) + 2E(n-1,n+2) + E(n+1,n).
+\end{align*}
+At the critical points of $\phi(u) = P_n^{(0,e)}(1-2u)$, Lemma~\ref{lem:multipliers} gives multiplier $F(u) = 1 + (2 + \frac{n}{n+1})u \ge 1 + 2u$ for $c = 5$. For $c = 6,7$, setting $q_{\mathrm{aux}} := e + 2 \in \{2,3\}$ in~\eqref{eq:F-out} yields $F = 2F_{\mathrm{out}} - 1 + e\frac{n}{n+1}u$. For $n \ge 80$:
+\begin{itemize}
+\item On $u \le 1/2$, $F \ge 1 + 4u - \frac{4q_{\mathrm{aux}}(q_{\mathrm{aux}}+1)}{D'}u \ge 1 + 2u$, so~\eqref{eq:slope-criterion} with $s = 2$ and $m(m+2)I(C_c, m) < 48$ ($m \ge 160 \ge 100$) preserves all critical-point signs.
+\item On $u \ge 1/2$ (for $c = 6,7$), degree-$15$ Bernstein minorants certify $b_1 > 3$ for $G_2$ and $b_1 > 6$ for $G_3$, i.e.\ $B_0 = q_{\mathrm{aux}}(q_{\mathrm{aux}}+1)/2$ and $B = 2$. By~\eqref{eq:F-lower},
+\[
+ \frac{F(u)}{u} \ge 5 - 2B + \frac{2q_{\mathrm{aux}}(n - 1 - B)}{D'} \ge 1,
+\]
+hence $F(u) \ge 1/2$, dominating~\eqref{eq:half-bound}.
+\end{itemize}
+For $n < 80$, exact rational sign brackets in \texttt{certificates/finite-signs.json} certify all $n$ simple negative zeros. \qed
+
+\section{The Exact Minimum Ground-Set Size: Proof of Theorem~\ref{thm:minimum}}
+
+\paragraph{Upper bound ($m = 745$).}
+Consider the connected rank-two matroid $M_{745}$ with parallel-class sizes $(502, 1^{243})$, whose $h^*$-polynomial is $H(t) = \sum_{j=0}^{372}\binom{745}{2j}t^j - C_{502}(t) - 243t$ of degree $d = 242$. Exact dual-path construction (\eqref{eq:fjs} and~\eqref{eq:weighted}) and homogeneous integer Horner evaluation at $t = -1/282$ (\texttt{certificates/minimum-witness.json}) yield
+\[
+ H\!\left(-\frac{1}{282}\right) > \frac{127}{10^6}, \qquad
+ \left|H'\!\left(-\frac{1}{282}\right)\right| < 36, \qquad
+ H''\!\left(-\frac{1}{282}\right) > 29\,000\,000,
+\]
+and more precisely $H'(-1/282)^2 - H(-1/282)H''(-1/282) < -2459 < 0$, proving non-real-rootedness by the Laguerre inequality. Independently, in Lean~4 (\texttt{RankTwo.oneLongWitness}, zero axioms), we accumulate the exact integer Euler jets $(F,S,T) = 282^{372}(H, \theta H, \theta^2 H)$ across the $242$ block shifts $1 + \sum_{k=504}^{745} E(k, 745-k) - 243t$ and certify $S^2 + F(S - T) < 0$.
+
+\paragraph{Lower bound ($m \le 744$).}
+Deleting loops does not alter $h_M^*$, and every disconnected loopless rank-two matroid $U_{1,a_1} \oplus U_{1,a_2}$ has $h^*$-polynomial $J_{a_1-1,a_2-1}(t)$~\cite[Example~2.13]{FJS}, which transforms to a Jacobi polynomial and hence has only simple negative zeros. For connected matroids on $m \le 4$ elements, $U_{2,3}$ has $h^* = 1$, $(1,1,2)$ has $h^* = 1 + t$, and $U_{2,4}$ has $h^* = (1+t)^2$.
+
+For each $5 \le m \le 744$, group all connected partitions of $m$ by their largest class $b \in \{1, \dots, m-2\}$. Every partition in group $(m,b)$ has remaining parts $a_1,\dots,a_{s-1}$ ($s \ge 3$) summing to $r := m - b \ge 2$ with each $1 \le a_j \le k := \min(b, r - 1) \le \lfloor (m-1)/2 \rfloor$, and common degree $d = \min(\lfloor m/2 \rfloor, r - 1)$ with $h_0^* = 1$ and $h_d^* > 0$. At any rational point $t = p/Q < 0$ ($Q > 0$), homogenizing to degree $n = \lfloor m/2 \rfloor$ gives
+\[
+ Q^n H(p/Q) = E - W_b - \sum_{j=1}^{s-1} W_{a_j},
+\]
+where $E = Q^n \sum_{j=0}^n \binom{m}{2j}(p/Q)^j$ and $W_i = Q^n C_i(p/Q)$. Setting
+\[
+ L_k := \min_{1 \le i \le k}\frac{W_i}{i}, \qquad U_k := \max_{1 \le i \le k}\frac{W_i}{i},
+\]
+every partition in group $(m,b)$ satisfies
+\[
+ E - W_b - r U_k \le Q^n H(p/Q) \le E - W_b - r L_k.
+\]
+Hence the exact integer cross-product tests $(E - W_b)i_{\min} < r W_{i_{\min}}$ and $(E - W_b)i_{\max} > r W_{i_{\max}}$ simultaneously certify strict negative and strict positive signs for \emph{every} partition in group $(m,b)$.
+
+To evaluate $E$ and $W_1, \dots, W_{m-1}$ exactly in $O(m)$ big-integer operations per mesh point, we maintain $J = Q^n J_{k,l}(p/Q)$ and $Y = Q^n \theta J_{k,l}(p/Q)$ ($l = m - k$) from $k = m$ ($J = Q^n, Y = 0$) down to $k = 1$ via~\eqref{eq:contiguous} and the binomial identity $\theta(J_{k-1,l+1} - J_{k,l}) = \frac{k-l-1}{k}t(k J_{k,l} - \theta J_{k,l})$:
+\[
+ \Delta J = \frac{(k-l-1)\bigl((Q-p)Y + kpJ\bigr)}{Q k (l+1)}, \qquad
+ \Delta Y = \frac{(k-l-1)p(kJ - Y)}{Qk},
+\]
+with exact integer divisions guaranteed by $\deg J_{k,l} \le n$ and $j\binom{k}{j} = k\binom{k-1}{j-1}$. Then $W_{k-1} - W_{k-2} = Y/k + \Delta J$ ($k \ge 2$), $W_0 = 0$, and $E = Q^n + W_{m-1}$.
+
+Scanning the rational mesh $t_i = -(i/(N-i))^2$ with $N = 4m$ for $5 \le m \le 726$, and adding the focused sub-mesh $N = 64m$ on $1/24 \le i/N \le 1/12$ for $727 \le m \le 744$, produces $d - 1$ strict alternating signs for \emph{every one} of the $\sum_{m=5}^{744}(m-2) = 275\,650$ largest-class groups (\texttt{src/envelope\_scan.cpp}, \texttt{certificates/order-scan.json}, replayed live in \texttt{pytest}). Coefficientwise equivalence of~\eqref{eq:fjs} and~\eqref{eq:weighted} is separately verified for all $5 \le m \le 744$ via affine atom checks, supplemented by exact knapsack partition envelopes for $5 \le m \le 160$ and exhaustive Sturm counting over all $43\,531$ connected partitions for $3 \le m \le 32$. \qed
+
+\section{Orthogonality of Class Increments: Proof of Theorem~\ref{thm:unbounded} and Corollary~\ref{cor:small-a}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:unbounded}]
+For $1 \le i < m/2$, $[t^{h+1}]D_i(t) = \binom{i}{h+1}\binom{m-i-1}{h}$ for $0 \le h \le i-1$. By the explicit Jacobi representation~\cite[\S18.5]{DLMF},
+\[
+ P_{i-1}^{(1, m-2i)}(1-2u) = \sum_{h=0}^{i-1}\binom{i}{h+1}\binom{m-i-1}{h}(-u)^h(1-u)^{i-1-h},
+\]
+and therefore $D_i(-u/(1-u)) = -u(1-u)^{-i} P_{i-1}^{(1,m-2i)}(1-2u)$. Substituting into $\langle D_i, D_j \rangle_m$ for $1 \le i \le j < m/2$ gives
+\[
+ \langle D_i, D_j \rangle_m
+ = \int_0^1 u(1-u)^{m-2j}\Bigl[(1-u)^{j-i-1}P_{i-1}^{(1,m-2i)}(1-2u)\Bigr] P_{j-1}^{(1,m-2j)}(1-2u)\,du.
+\]
+If $i < j$, the bracketed factor is a polynomial of degree $j - 2 < j - 1$, so the integral vanishes by Jacobi orthogonality for the weight $u(1-u)^{m-2j}$.
+
+When $i = j$, put $v := i - 1$, $\beta := m - 2i \ge 1$, $J(u) := P_v^{(1,\beta)}(1-2u)$, and $w(u) := u(1-u)^\beta$. By the standard Jacobi squared norm~\cite[\S18.3]{DLMF}, $h := \int_0^1 w J^2\,du = \frac{i}{m(m-i)}$. Integrating $(u w J^2)'$ over $[0,1]$ (both endpoints vanish because $\beta \ge 1$) and using $u^2(1-u)^{\beta-1} = \frac{w}{1-u} - w$ together with $\int_0^1 w \cdot u J' J\,du = v h$ (by orthogonality, since $uJ' - vJ$ has degree $< v$) gives
+\[
+ 0 = 2h - \beta\left(\int_0^1 \frac{w J^2}{1-u}\,du - h\right) + 2v h
+ \implies \beta \int_0^1 \frac{w J^2}{1-u}\,du = (2 + \beta + 2v)h = m h = \frac{i}{m-i}.
+\]
+Dividing by $\beta = m - 2i$ proves~\eqref{eq:orthog}.
+
+Now let $b$ be the largest class and $r_1,\dots,r_s$ ($s \ge 2$) the remaining classes with $\sum_j r_j = d + 1$, $d \ge 2$, and $m = b + d + 1$. Assume $b \ge d - 1$ and $\max_j r_j \le d - 1$. Fu's block identity with $r = d - 1$ gives
+\[
+ h_M^*(t) = J_{d, b+1}(t) + C_{d-1}(t) - \sum_{j=1}^s C_{r_j}(t)
+ = J_{d, b+1}(t) + \sum_{i=1}^{d-1}(1 - c_i) D_i(t).
+\]
+Since $2i \le 2d - 2 < m$, every increment $D_i$ lies in the orthogonal range of~\eqref{eq:orthog}. Under the Jacobi transform of $J_{d,b+1}$ ($e = b + 1 - d \ge 0$), the perturbation $g(u)$ vanishes at $u = 0,1$ and has degree at most $d$. By~\eqref{eq:lobatto} and~\eqref{eq:orthog}, Fu's perturbation criterion~\cite[Lemma~3.2]{Fu2026} reduces directly to~\eqref{eq:suff-orthog}.
+
+Setting $S := \sum_{i=1}^{d-1} i(1-c_i)^2$ and noting $m - i \ge b + 2$ and $m - 2i \ge b - d + 3$, the inequality $4(b - d + 3) > d S$ implies~\eqref{eq:suff-orthog}. Using $(1-c_i)^2 \le 1 + c_i^2$ and expanding $\sum_{i \ge 1} i c_i^2 = \sum_{j,k} \binom{\min(r_j,r_k)+1}{2} \le \sum_{j,k} r_j r_k = (d+1)^2$, we obtain $S \le \frac{d(d-1)}{2} + (d+1)^2$. At $b = d^3$ with $d = 2 + x$ ($x \ge 0$),
+\[
+ 8(d^3 - d + 3) - d\bigl(d(d-1) + 2(d+1)^2\bigr) = 32 + 38x + 27x^2 + 5x^3 > 0
+\]
+(verified in Lean~4 by \texttt{farClassMargin}/\texttt{farClassPositive}), so $b \ge d^3$ always implies~\eqref{eq:suff-orthog}. The only excluded partition with $\max_j r_j > d - 1$ is $(d,1)$, which corresponds to the three-class matroid $(1, d, b)$ already proved real-rooted with simple negative zeros by~\cite[Theorem~1.1(1)]{Fu2026}.
+
+Finally, for $(\lambda, a, a+q)$ with $\lambda \vdash 4$ and $a \ge 4$, we have $d = a + 3$, $b = a + q$, $b - d + 3 = q$, and $c_i = 1$ for $5 \le i \le a$ while $c_i = 0$ for $i \in \{a+1, a+2\}$. Thus $S = \sum_{i=1}^4 i(\#\{r \in \lambda : r \ge i\})^2 + (2a + 3)$, which equals $2a + 13$ for $\lambda = (4)$ and is at most $2a + 19$ for every $\lambda \vdash 4$ (attained at $(1,1,1,1)$). Hence $4q > (a+3)(2a+13)$ (resp.\ $4q > (a+3)(2a+19)$) implies~\eqref{eq:suff-orthog}.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:small-a}]
+For $(4,a,a+q)$, Theorem~\ref{thm:unbounded}(3) covers all $q > \lfloor (a+3)(2a+13)/4 \rfloor$. The remaining offsets have ground-set size at most $2a + 4 + \lfloor (a+3)(2a+13)/4 \rfloor$, which is increasing in $a$ and equals $741 \le 744$ at $a = 32$. For arbitrary $\lambda \vdash 4$, the analogous bound $2a + 4 + \lfloor (a+3)(2a+19)/4 \rfloor$ equals $715 \le 744$ at $a = 30$. Theorem~\ref{thm:minimum} completes both ranges.
+\end{proof}
+
+\section{Scaling Limits and Open Problems}
+
+For fixed $q \ge 0$ and $\lambda \vdash 4$, $H_{\lambda,a,a+q}$ exhibits two complementary scaling limits as $n \to \infty$:
+\begin{enumerate}
+\item \emph{Origin scale} ($t = -x/n^2$): $H_{\lambda,a,a+q}(-x/n^2) \to G_1(x) = J_0(2\sqrt{x})$ locally uniformly on $\mathbb{C}$.
+\item \emph{Reversed scale} ($Q(x)$ in~\eqref{eq:Q-def}): For $q = 0$, $Q(x) \to 3G_1(x) - 2G_2(x)$; for $q = 1$, $Q(x) \to \sum_{k \ge 0} \frac{(-x)^k}{k!(k+1)!} + \frac{1}{2}\sum_{k \ge 1}\frac{(-x)^k}{(k-1)!(k+2)!}$ (both having only positive real zeros by Theorem~\ref{thm:strip}(1) and Hurwitz's theorem); for $q \ge 2$,
+\[
+ Q(x) \longrightarrow \frac{(q-2)!}{q!}\Bigl((q(q-1) - 3x)G_{q+1}(x) - 2x G'_{q+1}(x)\Bigr).
+\]
+This Bessel linear combination explains the non-monotone alternating windows of real and nonreal zeros as $q$ increases.
+\end{enumerate}
+Similarly, on the balanced triple diagonal $(a,a,a)$ ($m = 3a$, $d = \lfloor m/2 \rfloor$), the far-end normalized reversal converges locally uniformly to $\cos\sqrt{x}$ (even $m$) or $\sin(\sqrt{x})/\sqrt{x}$ (odd $m$), while all balanced triples $4 \le a \le 248$ are certified to have simple negative zeros.
+
+Three natural questions remain open: (i) a uniform classification of offsets $q \ge 89$ outside the sufficient region $4q > (a+3)(2a+13)$ of Theorem~\ref{thm:unbounded}; (ii) whether $H_{(c),a,a}(t)$ is real-rooted for all $c \ge 8$ and $a \ge c$, and in particular for all balanced triples $(a,a,a)$; and (iii) the exact minimum ground-set size (and minimum degree) among \emph{three-class} rank-two matroids (theta graphs) alone.
+
+\begin{thebibliography}{9}
+\bibitem{CsordasEscassut}
+G.~Csordas and A.~Escassut,
+\emph{The Laguerre inequality and the distribution of zeros of entire functions},
+Ann.\ Math.\ Blaise Pascal \textbf{12} (2005), no.~2, 331--345.
+
+\bibitem{DLMF}
+NIST Digital Library of Mathematical Functions, \url{https://dlmf.nist.gov/}, Sections~18.3 and~18.5.
+
+\bibitem{Ferroni}
+L.~Ferroni,
+\emph{On the Ehrhart polynomial of minimal matroids},
+Discrete Comput.\ Geom.\ \textbf{68} (2022), no.~1, 255--273.
+
+\bibitem{FJS}
+L.~Ferroni, K.~Jochemko, and B.~Schr\"oter,
+\emph{Ehrhart polynomials of rank two matroids},
+Adv.\ Appl.\ Math.\ \textbf{141} (2022), 102410, \texttt{arXiv:2106.08183}.
+
+\bibitem{Fu2026}
+H.~Fu,
+\emph{Real-rootedness and ultra log-concavity of rank-two matroid Ehrhart $h^*$-polynomials},
+preprint, \texttt{arXiv:2609.37439v2} (2026).
+
+\bibitem{STW}
+J.~Shen, T.~Tang, and L.-L.~Wang,
+\emph{Spectral Methods: Algorithms, Analysis and Applications},
+Springer Series in Computational Mathematics, vol.~41, Springer, 2011.
+\end{thebibliography}
+
+\end{document}

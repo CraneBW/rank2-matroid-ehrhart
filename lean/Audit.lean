@@ -1,0 +1,29 @@
+import RankTwo
+
+#print axioms RankTwo.diagonalCoefficient
+#print axioms RankTwo.diagonalMultiplier
+#print axioms RankTwo.outerMultiplier
+#print axioms RankTwo.edgeScale
+#print axioms RankTwo.edgeMargin
+#print axioms RankTwo.lobattoSquare
+#print axioms RankTwo.lobattoInequality
+#print axioms RankTwo.spectralScale
+#print axioms RankTwo.normFourIdentity
+#print axioms RankTwo.normFourPositive
+#print axioms RankTwo.forwardPascalRatio
+#print axioms RankTwo.reverseAlpha
+#print axioms RankTwo.laguerreProduct
+#print axioms RankTwo.linearProductsLaguerre
+#print axioms RankTwo.diagonalBaseCoefficients
+#print axioms RankTwo.diagonalBaseDual
+#print axioms RankTwo.endpointBernstein
+#print axioms RankTwo.diagonalBaseSigns
+#print axioms RankTwo.reverseMoments
+#print axioms RankTwo.fourClassWitness
+#print axioms RankTwo.lastRealEdge
+#print axioms RankTwo.firstNonrealEdge
+#print axioms RankTwo.forwardMoments
+#print axioms RankTwo.oneLongWitness
+#print axioms RankTwo.incrementNormNumerator
+#print axioms RankTwo.farClassMargin
+#print axioms RankTwo.farClassPositive

@@ -1,0 +1,9 @@
+name = "rankTwo"
+version = "0.1.0"
+defaultTargets = ["Audit"]
+
+[[lean_lib]]
+name = "RankTwo"
+
+[[lean_lib]]
+name = "Audit"

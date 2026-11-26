@@ -1,0 +1,170 @@
+{
+  "lean": "4.36.0",
+  "theorems": [
+    {
+      "theorem": "diagonalCoefficient",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "diagonalMultiplier",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "outerMultiplier",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "edgeScale",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "edgeMargin",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "lobattoSquare",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "lobattoInequality",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "spectralScale",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "normFourIdentity",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "normFourPositive",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "forwardPascalRatio",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "reverseAlpha",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "laguerreProduct",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "linearProductsLaguerre",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "diagonalBaseCoefficients",
+      "axioms": []
+    },
+    {
+      "theorem": "diagonalBaseDual",
+      "axioms": []
+    },
+    {
+      "theorem": "endpointBernstein",
+      "axioms": []
+    },
+    {
+      "theorem": "diagonalBaseSigns",
+      "axioms": []
+    },
+    {
+      "theorem": "reverseMoments",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "fourClassWitness",
+      "axioms": []
+    },
+    {
+      "theorem": "lastRealEdge",
+      "axioms": []
+    },
+    {
+      "theorem": "firstNonrealEdge",
+      "axioms": []
+    },
+    {
+      "theorem": "forwardMoments",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "oneLongWitness",
+      "axioms": []
+    },
+    {
+      "theorem": "incrementNormNumerator",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "farClassMargin",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "farClassPositive",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    }
+  ]
+}
